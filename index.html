@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maryland Cycling Classic - Areas to Avoid</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1a3a6f;
+            text-align: center;
+        }
+        #map {
+            height: 600px;
+            width: 100%;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 0 15px;
+        }
+        .color-box {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            border-radius: 3px;
+        }
+        .info-box {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .race-times {
+            display: flex;
+            justify-content: space-around;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        .race-time {
+            text-align: center;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+            margin: 5px;
+            min-width: 200px;
+        }
+        .closure-info {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 0 5px 5px 0;
+        }
+        .detour-info {
+            background-color: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 0 5px 5px 0;
+        }
+        .fan-zone {
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 0 5px 5px 0;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background-color: #f1f1f1;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            margin-right: 5px;
+            border-radius: 5px 5px 0 0;
+        }
+        .tab.active {
+            background-color: white;
+            border-bottom: 1px solid white;
+            margin-bottom: -1px;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .last-updated {
+            text-align: right;
+            font-size: 0.8em;
+            color: #666;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Maryland Cycling Classic - Baltimore Traffic Advisory</h1>
+
+        <div class="info-box">
+            <p>The Maryland Cycling Classic takes place on <strong>Saturday, September 6, 2025</strong>, with races running through Baltimore city. This map highlights areas to avoid due to road closures and increased traffic.</p>
+
+            <div class="race-times">
+                <div class="race-time">
+                    <h3>Women's Race</h3>
+                    <p>Start: 8:30 AM</p>
+                    <p>Finish: 11:40-11:45 AM</p>
+                    <p>Circuits: 4</p>
+                </div>
+                <div class="race-time">
+                    <h3>Men's Race</h3>
+                    <p>Start: 12:30 PM</p>
+                    <p>Finish: 4:21-4:46 PM</p>
+                    <p>Circuits: 6</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="openTab(event, 'map-tab')">Interactive Map</div>
+            <div class="tab" onclick="openTab(event, 'closures-tab')">Road Closures</div>
+            <div class="tab" onclick="openTab(event, 'detours-tab')">Detour Routes</div>
+            <div class="tab" onclick="openTab(event, 'fan-zones-tab')">Fan Zones</div>
+        </div>
+
+        <div id="map-tab" class="tab-content active">
+            <div id="map"></div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="color-box" style="background-color: rgba(0, 128, 0, 0.7);"></div>
+                    <span>Low Impact</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background-color: rgba(255, 255, 0, 0.7);"></div>
+                    <span>Medium Impact</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background-color: rgba(255, 165, 0, 0.7);"></div>
+                    <span>High Impact</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background-color: rgba(255, 0, 0, 0.7);"></div>
+                    <span>Critical/Avoid</span>
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background-color: blue;"></div>
+                    <span>Race Route</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="closures-tab" class="tab-content">
+            <h3>Road Closure Information</h3>
+            <p>Most roadways along the circuit will begin closing at approximately <strong>5:30 AM</strong> on Saturday, September 6th with all streets along the entire race circuit closed by <strong>7:00 AM</strong>. 【1】</p>
+
+            <div class="closure-info">
+                <h4>Major Road Closures</h4>
+                <ul>
+                    <li><strong>FALLS RD:</strong> Saturday, September 6, 2025, between 5:30 AM-6:30 PM 【2】</li>
+                    <li><strong>Harbor Point (Central Plaza):</strong> Closed from 5:30 AM - 12:00 PM (Women's Race Start)</li>
+                    <li><strong>Inner Harbor (E.Pratt & Market):</strong> Closed from 10:00 AM - 5:00 PM (Finish Line)</li>
+                    <li><strong>Pratt Street:</strong> Closed from 5:30 AM - 6:00 PM (Primary race route)</li>
+                    <li><strong>Light Street:</strong> Closed from 5:30 AM - 6:00 PM (Primary race route)</li>
+                    <li><strong>Charles Street:</strong> Closed from 5:30 AM - 6:00 PM (Near Washington Monument)</li>
+                    <li><strong>Fleet Street:</strong> Closed from 5:30 AM - 6:00 PM (Fells Point area)</li>
+                </ul>
+            </div>
+
+            <div class="closure-info">
+                <h4>Closure Timeline</h4>
+                <ul>
+                    <li><strong>5:30 AM:</strong> Most roadways along the circuit begin closing</li>
+                    <li><strong>7:00 AM:</strong> All streets along the entire race circuit closed</li>
+                    <li><strong>8:30 AM:</strong> Women's Race begins at Harbor Point</li>
+                    <li><strong>11:40-11:45 AM:</strong> Women's Race finishes at Inner Harbor</li>
+                    <li><strong>12:30 PM:</strong> Men's Race begins at Harbor Point</li>
+                    <li><strong>4:21-4:46 PM:</strong> Men's Race finishes at Inner Harbor</li>
+                    <li><strong>6:00-6:30 PM:</strong> All roads expected to reopen</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="detours-tab" class="tab-content">
+            <h3>Detour Routes</h3>
+            <p>The following detours are recommended for navigating around the race course on September 6, 2025.</p>
+
+            <div class="detour-info">
+                <h4>North-South Detours</h4>
+                <ul>
+                    <li><strong>East of the Course:</strong> Use I-95 or I-895 for north-south travel</li>
+                    <li><strong>West of the Course:</strong> Use I-83 or Martin Luther King Jr. Boulevard</li>
+                    <li><strong>Central East-West:</strong> Use Fayette Street or Baltimore Street as alternatives to Pratt Street</li>
+                </ul>
+            </div>
+
+            <div class="detour-info">
+                <h4>East-West Detours</h4>
+                <ul>
+                    <li><strong>Northern Route:</strong> Use North Avenue or 25th Street</li>
+                    <li><strong>Southern Route:</strong> Use Fort Avenue or McComas Street</li>
+                </ul>
+            </div>
+
+            <div class="detour-info">
+                <h4>Public Transit Adjustments</h4>
+                <ul>
+                    <li><strong>Metro Subway:</strong> Normal service expected</li>
+                    <li><strong>Light Rail:</strong> Possible delays near Camden Yards and North Avenue stations</li>
+                    <li><strong>Local Buses:</strong> Expect detours on routes 10, 20, 30, 40, 51, 60, 64, 70, 75, 80, 91, and 320</li>
+                    <li><strong>Circulator:</strong> Orange Banner and Green Banner routes will be detoured</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="fan-zones-tab" class="tab-content">
+            <h3>Fan Zones & Viewing Areas</h3>
+            <p>The course includes 28 turns, two climbs and a final flat stretch of 1,000 yards. Fan zones will be located at key points along the route. 【3】</p>
+
+            <div class="fan-zone">
+                <h4>Start Line - Harbor Point (Central Plaza)</h4>
+                <p>Best viewing for the race start. Arrive by 7:30 AM for the Women's Race and 11:30 AM for the Men's Race.</p>
+                <p>Facilities: Restrooms, food vendors, team presentation area</p>
+            </div>
+
+            <div class="fan-zone">
+                <h4>Washington Monument Area</h4>
+                <p>View one of the two climbs on the course. Racers will pass this area multiple times during each circuit.</p>
+                <p>Facilities: Restrooms, food vendors, jumbotron screen</p>
+            </div>
+
+            <div class="fan-zone">
+                <h4>Fells Point</h4>
+                <p>Historic waterfront area with multiple viewing opportunities. Racers will navigate several turns in this area.</p>
+                <p>Facilities: Restrooms, food vendors, jumbotron screen</p>
+            </div>
+
+            <div class="fan-zone">
+                <h4>Finish Line - Inner Harbor (E.Pratt & Market)</h4>
+                <p>Best viewing for the race finish. Women's finish expected 11:40-11:45 AM, Men's finish expected 4:21-4:46 PM.</p>
+                <p>Facilities: Restrooms, food vendors, awards ceremony area, jumbotron screen</p>
+            </div>
+        </div>
+
+        <div class="last-updated">
+            Last updated: September 5, 2025 | Data sources: Baltimore City Department of Transportation, Maryland Cycling Classic official website
+        </div>
+    </div>
+
+    <script>
+        // Initialize the map
+        const map = L.map('map').setView([39.2904, -76.6122], 13); // Baltimore coordinates
+
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Race route coordinates (simulated based on research data)
+        const raceRoute = [
+            [39.2845, -76.6020], // Harbor Point (Start)
+            [39.2845, -76.6050],
+            [39.2850, -76.6080],
+            [39.2855, -76.6110],
+            [39.2860, -76.6140],
+            [39.2865, -76.6170],
+            [39.2870, -76.6200],
+            [39.2875, -76.6230],
+            [39.2880, -76.6260],
+            [39.2885, -76.6230],
+            [39.2890, -76.6200],
+            [39.2895, -76.6170],
+            [39.2900, -76.6140],
+            [39.2905, -76.6110],
+            [39.2910, -76.6080],
+            [39.2915, -76.6050],
+            [39.2920, -76.6020],
+            [39.2925, -76.5990],
+            [39.2930, -76.6020],
+            [39.2935, -76.6050],
+            [39.2940, -76.6080],
+            [39.2945, -76.6110],
+            [39.2950, -76.6140],
+            [39.2955, -76.6170],
+            [39.2960, -76.6140],
+            [39.2965, -76.6110],
+            [39.2970, -76.6080],
+            [39.2975, -76.6050],
+            [39.2980, -76.6020],
+            [39.2975, -76.5990],
+            [39.2970, -76.5960],
+            [39.2965, -76.5930],
+            [39.2960, -76.5900],
+            [39.2955, -76.5870],
+            [39.2950, -76.5840],
+            [39.2945, -76.5810],
+            [39.2940, -76.5780],
+            [39.2935, -76.5750],
+            [39.2930, -76.5720],
+            [39.2925, -76.5750],
+            [39.2920, -76.5780],
+            [39.2915, -76.5810],
+            [39.2910, -76.5840],
+            [39.2905, -76.5870],
+            [39.2900, -76.5900],
+            [39.2895, -76.5930],
+            [39.2890, -76.5960],
+            [39.2885, -76.5990],
+            [39.2880, -76.6020],
+            [39.2875, -76.6050],
+            [39.2870, -76.6080],
+            [39.2865, -76.6110],
+            [39.2860, -76.6140],
+            [39.2855, -76.6170],
+            [39.2850, -76.6200],
+            [39.2845, -76.6170],
+            [39.2845, -76.6140], // Inner Harbor (Finish)
+        ];
+
+        // Draw the race route
+        const raceRouteLine = L.polyline(raceRoute, {
+            color: 'blue',
+            weight: 4,
+            opacity: 0.8
+        }).addTo(map);
+
+        // Heat map data points with graded intensity (0.0 to 1.0)
+        const heatData = [
+            // Start/Finish line areas (highest intensity)
+            [39.2845, -76.6020, 1.0], // Harbor Point (Start) - Critical
+            [39.2845, -76.6140, 1.0], // Inner Harbor (Finish) - Critical
+
+            // Major road closures along the route (high intensity)
+            [39.2855, -76.6170, 0.9], // Major intersection
+            [39.2865, -76.6230, 0.9], // Major intersection
+            [39.2910, -76.6080, 0.9], // Major intersection
+            [39.2950, -76.6140, 0.9], // Major intersection
+            [39.2960, -76.5900, 0.9], // Major intersection
+
+            // Washington Monument area (high intensity - fan zone)
+            [39.2904, -76.6122, 0.8], // Washington Monument
+
+            // Fells Point area (high intensity - fan zone)
+            [39.2820, -76.5800, 0.8], // Fells Point
+
+            // Pratt Street corridor (medium-high intensity)
+            [39.2860, -76.6140, 0.7], // Pratt Street
+            [39.2870, -76.6200, 0.7], // Pratt Street
+            [39.2880, -76.6260, 0.7], // Pratt Street
+
+            // Light Street corridor (medium-high intensity)
+            [39.2850, -76.6110, 0.7], // Light Street
+            [39.2840, -76.6170, 0.7], // Light Street
+
+            // Charles Street corridor (medium intensity)
+            [39.2904, -76.6122, 0.6], // Charles Street
+            [39.2914, -76.6122, 0.6], // Charles Street
+            [39.2924, -76.6122, 0.6], // Charles Street
+
+            // Fleet Street (medium intensity)
+            [39.2820, -76.5800, 0.6], // Fleet Street
+            [39.2830, -76.5840, 0.6], // Fleet Street
+
+            // Falls Road (medium intensity based on closure time)
+            [39.3200, -76.6400, 0.5], // Falls Road
+            [39.3100, -76.6350, 0.5], // Falls Road
+            [39.3000, -76.6300, 0.5], // Falls Road
+
+            // Surrounding areas with moderate impact
+            [39.2950, -76.6000, 0.4], // Near route
+            [39.2800, -76.5900, 0.4], // Near route
+            [39.2900, -76.6300, 0.4], // Near route
+            [39.3000, -76.6200, 0.4], // Near route
+
+            // Outer areas with lower impact
+            [39.3100, -76.6000, 0.3], // Outer area
+            [39.2700, -76.5900, 0.3], // Outer area
+            [39.2900, -76.6500, 0.3], // Outer area
+            [39.3100, -76.6400, 0.3], // Outer area
+
+            // Areas with minimal impact
+            [39.3300, -76.6200, 0.2], // Minimal impact
+            [39.2500, -76.5800, 0.2], // Minimal impact
+            [39.2900, -76.6700, 0.2], // Minimal impact
+            [39.3300, -76.5700, 0.2], // Minimal impact
+        ];
+
+        // Create heat layer and add to map
+        const heat = L.heatLayer(heatData, {
+            radius: 25,
+            blur: 15,
+            maxZoom: 17,
+            gradient: {
+                0.2: 'rgba(0, 128, 0, 0.7)',    // Green - Low impact
+                0.4: 'rgba(255, 255, 0, 0.7)',  // Yellow - Medium impact
+                0.7: 'rgba(255, 165, 0, 0.7)',  // Orange - High impact
+                0.9: 'rgba(255, 0, 0, 0.7)'     // Red - Critical/Avoid
+            }
+        }).addTo(map);
+
+        // Add markers for key locations
+        const startPoint = L.marker([39.2845, -76.6020])
+            .addTo(map)
+            .bindPopup('<b>Start Line</b><br>Harbor Point (Central Plaza)<br>Women: 8:30 AM<br>Men: 12:30 PM');
+
+        const finishPoint = L.marker([39.2845, -76.6140])
+            .addTo(map)
+            .bindPopup('<b>Finish Line</b><br>Inner Harbor (E.Pratt & Market)<br>Women: 11:40-11:45 AM<br>Men: 4:21-4:46 PM');
+
+        const washingtonMonument = L.marker([39.2904, -76.6122])
+            .addTo(map)
+            .bindPopup('<b>Fan Zone</b><br>Washington Monument<br>Viewing area for one of the climbs');
+
+        const fellsPoint = L.marker([39.2820, -76.5800])
+            .addTo(map)
+            .bindPopup('<b>Fan Zone</b><br>Fells Point<br>Historic waterfront viewing area');
+
+        // Add information popup
+        map.on('click', function(e) {
+            const popup = L.popup()
+                .setLatLng(e.latlng)
+                .setContent('This area may experience traffic delays during race hours (5:30 AM - 6:30 PM).')
+                .openOn(map);
+        });
+
+        // Tab functionality
+        function openTab(evt, tabName) {
+            // Hide all tab content
+            const tabContents = document.getElementsByClassName('tab-content');
+            for (let i = 0; i < tabContents.length; i++) {
+                tabContents[i].classList.remove('active');
+            }
+
+            // Remove active class from all tabs
+            const tabs = document.getElementsByClassName('tab');
+            for (let i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+
+            // Show the specific tab content
+            document.getElementById(tabName).classList.add('active');
+
+            // Add active class to the button that opened the tab
+            evt.currentTarget.classList.add('active');
+
+            // Resize map when map tab is opened
+            if (tabName === 'map-tab') {
+                setTimeout(function() {
+                    map.invalidateSize();
+                }, 100);
+            }
+        }
+
+        // Fit map to show entire route
+        map.fitBounds(raceRouteLine.getBounds(), {padding: [20, 20]});
+    </script>
+</body>
+</html>
